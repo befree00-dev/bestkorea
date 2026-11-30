@@ -12,10 +12,11 @@ from .constants import (
     BOARDS, COMMUNITY_BOARDS, COMMUNITY_TOPICS, COUNTRIES, NEWS_BOARDS, board_name, can_write_board, country_flag,
     country_label, topic_name,
 )
+from .constants import IMG_LINE_RE as _IMG_LINE_RE
+from .constants import is_allowed_image_src
 from .extensions import csrf, db, login_manager
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+")
-_IMG_LINE_RE = re.compile(r"^!\[([^\]\n]{0,200})\]\(([^\s()<>\"']{1,2000})\)$")
 _YT_RE = re.compile(r"https?://(?:www\.|m\.)?(?:youtube\.com/watch\?(?:.*&)?v=|youtu\.be/)([A-Za-z0-9_-]{11})")
 
 
@@ -134,7 +135,7 @@ def _register_template_helpers(app):
 
         for line in (text or "").split("\n"):
             m = _IMG_LINE_RE.match(line.strip())
-            if m and (m.group(2).startswith("/uploads/") or m.group(2).startswith("https://")):
+            if m and is_allowed_image_src(m.group(2)):
                 flush()
                 alt, src = escape(m.group(1)), escape(m.group(2))
                 parts.append(f'<figure class="body-image"><img src="{src}" alt="{alt}" loading="lazy" '

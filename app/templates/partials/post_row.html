@@ -1,6 +1,7 @@
 <li class="post-row">
   <a class="post-link" href="{{ url_for('main.post_detail', board=p.board, post_id=p.id) }}">
-    {% if p.image_url %}<img class="thumb" src="{{ p.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+    {% set thumb = p.thumbnail %}
+    {% if thumb %}<img class="thumb" src="{{ thumb }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
     <div class="post-text">
       <div class="post-title">
         {% if show_board %}<span class="cat cat-{{ p.board }}">{{ board_name(p.board) }}</span>{% endif %}

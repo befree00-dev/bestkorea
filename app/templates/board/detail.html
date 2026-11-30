@@ -4,7 +4,7 @@
 {% block title %}{{ post.title }}{% endblock %}
 {% block description %}{{ ((post.body|body_text) or post.original_title or post.title)|striptags|truncate(150) }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_image %}{% if post.image_url %}<meta property="og:image" content="{{ post.image_url }}">{% endif %}{% endblock %}
+{% block og_image %}{% set og = post.thumbnail %}{% if og %}<meta property="og:image" content="{{ cfg.SITE_URL ~ og if og.startswith('/') else og }}">{% endif %}{% endblock %}
 {% block content %}
 <article class="box article">
   <div class="crumbs"><a href="{{ url_for('main.board_list', board=post.board) }}">{{ board_name(post.board) }}</a>

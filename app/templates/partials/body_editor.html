@@ -30,7 +30,12 @@
       fd.append("image", f);
       return fetch("{{ url_for('uploads.upload_image') }}", { method: "POST", body: fd, headers: { "X-CSRFToken": csrf }, credentials: "same-origin" })
         .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || ("HTTP " + r.status)); return d; }); })
-        .then(function (d) { body.value = body.value.replace(mark, "![](" + d.url + ")"); status.textContent = defaultStatus; })
+        .then(function (d) {
+          body.value = body.value.replace(mark, "![](" + d.url + ")");
+          status.textContent = defaultStatus;
+          var thumb = document.getElementById("image_url");  /* 대표 이미지(썸네일)가 비어 있으면 첫 사진으로 */
+          if (thumb && !thumb.value) { thumb.value = d.url; }
+        })
         .catch(function (e) { body.value = body.value.replace(mark + "\n", "").replace(mark, ""); status.textContent = "업로드 실패: " + e.message; });
     }
     function uploadAll(files) {

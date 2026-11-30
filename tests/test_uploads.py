@@ -112,3 +112,16 @@ def test_write_form_has_image_tools(client):
     assert 'id="img-btn"' in html and 'id="preview-btn"' in html and "/upload/image" in html
     client.post("/write", data=dict(board="community", topic="chat", title="사진 글", body="사진\n![](/uploads/abc.png)"))
     assert "![](/uploads/abc.png)" in Post.query.one().body
+
+
+def test_thumbnail_falls_back_to_first_body_image(client, user):
+    p1 = make_post(board="community", title="사진 잡담", body="안녕\n![](/uploads/first.jpg)\n![](/uploads/second.jpg)",
+                   user_id=user.id)
+    p2 = make_post(board="society", title="대표 이미지 있음", body="![](/uploads/body.jpg)", image_url="/uploads/main.jpg",
+                   user_id=user.id)
+    p3 = make_post(board="society", title="사진 없음", body="글만", user_id=user.id)
+    p4 = make_post(board="society", title="위험한 주소", body="![](javascript:alert(1))", user_id=user.id)
+    assert (p1.thumbnail, p2.thumbnail, p3.thumbnail, p4.thumbnail) == ("/uploads/first.jpg", "/uploads/main.jpg", None, None)
+    assert 'class="thumb" src="/uploads/first.jpg"' in client.get("/b/community").get_data(as_text=True)
+    page = client.get(f"/b/community/{p1.id}").get_data(as_text=True)
+    assert '<meta property="og:image" content="http://localhost:5000/uploads/first.jpg">' in page

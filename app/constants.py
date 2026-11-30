@@ -1,4 +1,5 @@
 """게시판·국가 정의."""
+import re
 from collections import OrderedDict
 
 # slug -> (이름, 종류, 설명)
@@ -111,3 +112,20 @@ def can_write_board(user, slug):
     if BOARDS[slug][1] == "news":
         return user.role in NEWS_ROLES
     return True
+
+
+# 본문 이미지 한 줄: ![설명](주소). 이 사이트 업로드(/uploads/…)나 https 주소만 그림으로 표시
+IMG_LINE_RE = re.compile(r"^!\[([^\]\n]{0,200})\]\(([^\s()<>\"']{1,2000})\)$")
+
+
+def is_allowed_image_src(src):
+    return src.startswith("/uploads/") or src.startswith("https://")
+
+
+def first_body_image(body):
+    """본문에서 첫 번째 이미지 주소 (없으면 None)."""
+    for line in (body or "").split("\n"):
+        m = IMG_LINE_RE.match(line.strip())
+        if m and is_allowed_image_src(m.group(2)):
+            return m.group(2)
+    return None

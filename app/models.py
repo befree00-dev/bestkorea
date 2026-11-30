@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .constants import NEWS_ROLES, ROLE_ADMIN, ROLE_MEMBER, ROLE_OPERATOR, ROLES
+from .constants import NEWS_ROLES, first_body_image, ROLE_ADMIN, ROLE_MEMBER, ROLE_OPERATOR, ROLES
 from .extensions import db
 
 
@@ -98,6 +98,11 @@ class Post(db.Model):
     @property
     def author_name(self):
         return self.author.username if self.author else "알 수 없음"
+
+    @property
+    def thumbnail(self):
+        """목록 썸네일·공유 이미지: 대표 이미지, 없으면 본문의 첫 번째 사진."""
+        return self.image_url or first_body_image(self.body)
 
 
 class Reaction(db.Model):
