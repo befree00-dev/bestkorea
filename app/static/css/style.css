@@ -7,6 +7,7 @@
   --brand: #1f4fd8;
   --brand-ink: #ffffff;
   --accent: #e2363f;
+  --logo-red: #CD2E3A;
   --chip: #eef2fb;
   --ok: #138a4b;
   --warn: #c2410c;
@@ -22,6 +23,7 @@
     --brand: #6f95ff;
     --brand-ink: #0d1120;
     --accent: #ff6b72;
+    --logo-red: #ff5a66;
     --chip: #252b38;
     --ok: #4ade80;
     --warn: #fb923c;
@@ -47,8 +49,11 @@ h3 { font-size: 15px; margin: 0 0 10px; }
 /* header */
 .site-header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
 .header-row { display: flex; align-items: center; gap: 16px; height: 60px; }
-.logo { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; color: var(--text); white-space: nowrap; }
-.logo span { color: var(--brand); }
+.logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; letter-spacing: -0.5px; white-space: nowrap; }
+.logo:hover { color: inherit; }
+.logo-icon { width: 34px; height: 34px; flex: none; }
+.logo-best { color: var(--logo-red); }
+.logo-korea { color: var(--brand); }
 .search { flex: 1; max-width: 420px; }
 .search input { width: 100%; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
 .user-nav { margin-left: auto; display: flex; gap: 12px; align-items: center; white-space: nowrap; }

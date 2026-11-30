@@ -14,6 +14,11 @@
   <meta property="og:url" content="{{ cfg.SITE_URL }}{{ request.path }}">
   {% block og_image %}{% endblock %}
   <link rel="canonical" href="{{ cfg.SITE_URL }}{{ request.path }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo-icon.svg') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/favicon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
+  <meta name="theme-color" content="#CD2E3A">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% if cfg.ADSENSE_CLIENT %}
   <meta name="google-adsense-account" content="{{ cfg.ADSENSE_CLIENT }}">
@@ -27,7 +32,10 @@
 <body>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="logo" href="{{ url_for('main.index') }}">Best<span>Korea</span></a>
+    <a class="logo" href="{{ url_for('main.index') }}" aria-label="BestKorea 홈">
+      <img class="logo-icon" src="{{ url_for('static', filename='img/logo-icon.svg') }}" alt="" width="34" height="34">
+      <span class="logo-word"><span class="logo-best">Best</span><span class="logo-korea">Korea</span></span>
+    </a>
     <form class="search" action="{{ url_for('main.search') }}" method="get" role="search">
       <input type="search" name="q" placeholder="해외 반응 검색" value="{{ request.args.get('q', '') }}" aria-label="검색">
     </form>
