@@ -20,7 +20,7 @@ from .fetchers import COMMENT_LIMIT, Item, clean_text
 
 MAX_PAYLOAD = 5 * 1024 * 1024
 MAX_COMMENTS_IN = 500
-SITES = ("reddit", "youtube", "x")
+SITES = ("reddit", "youtube", "x", "web")
 REDDIT_PERMALINK_RE = re.compile(r"^/r/[A-Za-z0-9_]+/comments/[a-z0-9]+(/[^\s?#]*)?$")
 YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 X_ID_RE = re.compile(r"^\d{1,25}$")
@@ -116,6 +116,8 @@ def parse(site, text, min_comments, max_comments):
         return parse_youtube(_load(text), min_comments, max_comments), None
     if site == "x":
         return parse_x(_load(text), min_comments, max_comments), None
+    if site == "web":
+        return parse_web(_load(text), min_comments, max_comments), None
     raise ImportError_("지원하지 않는 사이트입니다.")
 
 
@@ -248,6 +250,39 @@ def parse_x(data, min_comments, max_comments):
     )
 
 
+# ------------------------------------------------------------------ 그 밖의 사이트 ('클릭해서 고르기')
+def parse_web(data, min_comments, max_comments):
+    """운영자가 본문과 댓글 하나를 클릭해 고른 페이지 (중국 사이트 등)."""
+    import hashlib
+    from urllib.parse import urlparse, urlunparse
+
+    from ..china import site_for_host
+
+    if not isinstance(data, dict):
+        raise ImportError_("가져온 데이터 형식이 올바르지 않습니다.")
+    url = str(data.get("url") or "")
+    p = urlparse(url)
+    if p.scheme not in ("http", "https") or not p.hostname or len(url) > 2000:
+        raise ImportError_("페이지 주소를 확인할 수 없습니다.")
+    url = urlunparse(p._replace(fragment=""))
+    text = clean_text(str(data.get("text") or ""), 20000, keep_lines=True)
+    title = clean_text(str(data.get("title") or ""), 300) or clean_text(text, 120)
+    if not title:
+        raise ImportError_("본문을 읽지 못했습니다. 본문을 클릭해서 다시 골라 주세요.")
+    comments = _clean_comments(data.get("comments"), max_comments)
+    num_comments = _check_comments(_int(data.get("num_comments")), comments, min_comments)
+    china = site_for_host(p.hostname)
+    lang = clean_text(str(data.get("lang") or ""), 10)
+    image = data.get("image")
+    image = image if isinstance(image, str) and image.startswith("https://") and len(image) <= 2000 else None
+    return Item(
+        site="web", external_id=hashlib.sha1(url.encode()).hexdigest()[:16], title=title, url=url,
+        country="cn" if china or p.hostname.endswith(".cn") else region_for_lang(lang), lang=lang,
+        summary=text, source_name=china["name"] if china else p.hostname, category=classify(f"{title} {text[:500]}"),
+        image_url=image, num_comments=num_comments, reactions=comments,
+    )
+
+
 STOP_REASONS = {
     "limit": "충분히 읽음",
     "idle": "더 불러올 댓글이 없음",
@@ -258,7 +293,7 @@ STOP_REASONS = {
 
 def read_note(site, text, item):
     """가져오기 결과 안내: 읽은 댓글 수 / 전체 댓글 수와 멈춘 이유 (YouTube·X)."""
-    if site not in ("youtube", "x"):
+    if site not in ("youtube", "x", "web"):
         return ""
     try:
         debug = json.loads(text).get("debug") or {}
@@ -272,7 +307,8 @@ def read_note(site, text, item):
     if reason:
         note += f", 읽기를 멈춘 이유: {reason}"
     if debug.get("clicked"):
-        note += f", '답글 더 보기' {debug['clicked']}번 누름"
+        label = "'답글 더 보기'" if site == "x" else "'더 보기'"
+        note += f", {label} {debug['clicked']}번 누름"
     if debug.get("hidden"):
         note += ", 읽는 도중 탭이 가려졌습니다(다른 탭을 보면 댓글이 덜 불러와질 수 있음)"
     if site == "x":

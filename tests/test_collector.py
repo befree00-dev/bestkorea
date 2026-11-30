@@ -558,3 +558,70 @@ def test_image_field_rejects_unsafe_values(app, client):
     client.post("/login", data={"email": "rr@example.com", "password": "password123"})
     r = client.post("/write", data=dict(board="society", title="제목", body="본문", country="", image_url="javascript:alert(1)"))
     assert r.status_code == 200 and "이미지 주소만" in r.get_data(as_text=True)
+
+
+# ------------------------------------------------------------------ 그 밖의 사이트 (클릭해서 고르기) · 중국 패널
+def web_payload(**kw):
+    d = dict(url="https://www.zhihu.com/question/123456#answer-9", title="如何看待韩国经济现状？",
+             text="韩国经济最近怎么样？\n\n大家怎么看", image="https://pic1.zhimg.com/v2-abc.jpg", lang="zh-CN",
+             num_comments=12, comments=[{"author": f"用户{i}", "body": f"评论 {i}", "score": i} for i in range(12)])
+    d.update(kw)
+    return json.dumps(d)
+
+
+def test_parse_web_chinese_site():
+    item, _ = parse("web", web_payload(), 10, 50)
+    assert item.url == "https://www.zhihu.com/question/123456"  # #앵커 제거
+    assert item.source_name == "知乎" and item.country == "cn" and item.site == "web"
+    assert len(item.reactions) == 12 and item.reactions[0]["score"] == 11
+    assert item.summary == "韩国经济最近怎么样？\n\n大家怎么看" and item.image_url.startswith("https://pic1.zhimg.com/")
+    item2, _ = parse("web", web_payload(url="https://tieba.baidu.com/p/987"), 10, 50)
+    assert item2.source_name == "百度贴吧" and item2.external_id != item.external_id
+
+
+def test_parse_web_other_site_region_from_lang():
+    item, _ = parse("web", web_payload(url="https://forum.example.jp/t/1", lang="ja"), 10, 50)
+    assert item.source_name == "forum.example.jp" and item.country == "jp"
+
+
+@pytest.mark.parametrize("payload,message", [
+    (web_payload(url="javascript:alert(1)"), "주소"),
+    (web_payload(url="ftp://x.cn/a"), "주소"),
+    (web_payload(title="", text=""), "본문"),
+    (web_payload(comments=[{"author": "a", "body": "b", "score": 1}], num_comments=1), "수집 기준"),
+])
+def test_parse_web_rejects(payload, message):
+    with pytest.raises(ImportError_, match=message):
+        parse("web", payload, 10, 50)
+
+
+def test_import_web_and_paste(app, client):
+    _staff_client(client)
+    r = client.post("/desk/import", data={"site": "web", "payload": web_payload()}, follow_redirects=True)
+    assert "기타 사이트 글을 수집함에 추가했습니다" in r.get_data(as_text=True)
+    item = CollectedItem.query.one()
+    assert item.source_type == "web" and item.country == "cn" and item.source_name == "知乎"
+    client.post("/desk/import", data={"payload": json.dumps({"site": "web", "json": web_payload(url="https://weibo.com/1/A")})})
+    assert CollectedItem.query.filter_by(source_name="微博").count() == 1
+
+
+def test_china_panel(app, client):
+    _staff_client(client)
+    html = client.get("/desk/china").get_data(as_text=True)
+    for name in ["今日头条", "网易新闻", "微博", "小红书", "抖音", "知乎", "虎扑", "艾泽拉斯国家地理", "百度贴吧", "豆瓣"]:
+        assert name in html, name
+    assert html.count('target="_blank" rel="noopener noreferrer"') == 50  # 10개 사이트 × 5개 분류
+    assert "https://s.weibo.com/weibo?q=%E9%9F%A9%E5%9B%BD%20%E7%BB%8F%E6%B5%8E&amp;xsort=hot" in html
+    assert "🇨🇳 중국" in client.get("/desk/").get_data(as_text=True)
+
+
+def test_china_panel_staff_only(app, client):
+    _staff_client(client, role="reporter")
+    assert client.get("/desk/china").status_code == 403
+
+
+def test_site_for_host():
+    from app.china import site_for_host
+
+    assert site_for_host("bbs.nga.cn")["key"] == "nga" and site_for_host("m.weibo.cn")["key"] == "weibo"
+    assert site_for_host("www.douyin.com")["key"] == "douyin" and site_for_host("evil-zhihu.com") is None

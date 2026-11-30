@@ -8,7 +8,7 @@
 from ..extensions import db
 from ..models import CollectedItem
 
-SITE_NAMES = {"reddit": "Reddit", "youtube": "YouTube", "x": "X(트위터)"}
+SITE_NAMES = {"reddit": "Reddit", "youtube": "YouTube", "x": "X(트위터)", "web": "기타 사이트"}
 
 
 def save_item(item, article_url=None):

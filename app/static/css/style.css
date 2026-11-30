@@ -303,3 +303,10 @@ fieldset[hidden] { display: none; }
 .mini-list.two-col { columns: 2; column-gap: 24px; }
 .mini-list.two-col li { break-inside: avoid; }
 @media (max-width: 600px) { .mini-list.two-col { columns: 1; } }
+
+/* 중국 사이트 찾기 */
+.china-steps { padding-left: 20px; margin: 4px 0 16px; line-height: 1.8; }
+.table-wrap { overflow-x: auto; }
+.china-table th[scope=row] { white-space: nowrap; }
+.china-table td, .china-table th { text-align: center; vertical-align: middle; }
+.china-table td:last-child, .china-table th:first-child { text-align: left; }

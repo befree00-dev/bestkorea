@@ -9,6 +9,7 @@
       번역해서 해외 반응 게시판에 올리세요.</p>
   </div>
   <div class="desk-toolbar">
+    <a class="btn" href="{{ url_for('desk.china') }}">🇨🇳 중국</a>
     <a class="btn btn-primary" href="{{ url_for('desk.import_page') }}">브라우저에서 가져오기</a>
   </div>
 </div>
@@ -22,6 +23,7 @@
   {% for code, name in SITE_NAMES.items() %}
   <a class="chip {{ 'active' if request.args.get('source') == code }}" href="{{ url_with(source=code, page=None) }}">{{ name }}</a>
   {% endfor %}
+  <a class="chip {{ 'active' if request.args.get('country') == 'cn' }}" href="{{ url_with(country=None if request.args.get('country') == 'cn' else 'cn', page=None) }}">🇨🇳 중국 출처</a>
   <a class="chip {{ 'active' if request.args.get('sort') == 'comments' }}" href="{{ url_with(sort=None if request.args.get('sort') == 'comments' else 'comments', page=None) }}">댓글 많은 순</a>
   <a class="chip {{ 'active' if request.args.get('translated') == '1' }}" href="{{ url_with(translated=None if request.args.get('translated') == '1' else '1', page=None) }}">번역 완료만</a>
 </div>

@@ -118,7 +118,7 @@ def import_page():
             flash(str(exc), "danger")
             return redirect(url_for("desk.import_page"))
         image_note = ""
-        if site in ("reddit", "x") and item.image_url and not CollectedItem.query.filter_by(url=item.url).first():
+        if site in ("reddit", "x", "web") and item.image_url and not CollectedItem.query.filter_by(url=item.url).first():
             from .uploads import copy_remote_image
 
             local = copy_remote_image(item.image_url)
@@ -137,3 +137,12 @@ def import_page():
         return redirect(url_for("desk.item", item_id=row.id))
 
     return render_template("desk/import.html", origin=request.host_url.rstrip("/"))
+
+
+# ------------------------------------------------------------------ 중국 사이트 검색 링크
+@bp.route("/china")
+@staff_required
+def china():
+    from .china import CATEGORIES, search_table
+
+    return render_template("desk/china.html", table=search_table(), categories=CATEGORIES)
