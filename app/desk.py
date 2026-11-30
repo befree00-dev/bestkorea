@@ -143,6 +143,9 @@ def import_page():
 @bp.route("/china")
 @staff_required
 def china():
-    from .china import CATEGORIES, search_table
+    from .china import KEYWORD, PER_SITE, search_table
 
-    return render_template("desk/china.html", table=search_table(), categories=CATEGORIES)
+    table = search_table()
+    done = sum(min(n, PER_SITE) for _, _, n in table)
+    return render_template("desk/china.html", table=table, keyword=KEYWORD, per_site=PER_SITE,
+                           done=done, goal=PER_SITE * len(table))

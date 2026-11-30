@@ -610,9 +610,16 @@ def test_china_panel(app, client):
     html = client.get("/desk/china").get_data(as_text=True)
     for name in ["今日头条", "网易新闻", "微博", "小红书", "抖音", "知乎", "虎扑", "艾泽拉斯国家地理", "百度贴吧", "豆瓣"]:
         assert name in html, name
-    assert html.count('target="_blank" rel="noopener noreferrer"') == 50  # 10개 사이트 × 5개 분류
-    assert "https://s.weibo.com/weibo?q=%E9%9F%A9%E5%9B%BD%20%E7%BB%8F%E6%B5%8E&amp;xsort=hot" in html
+    assert html.count('target="_blank" rel="noopener noreferrer"') == 10  # 사이트마다 검색 링크 1개
+    assert "https://s.weibo.com/weibo?q=%E9%9F%A9%E5%9B%BD&amp;xsort=hot" in html  # '韩国' 인기순
+    assert "0 / 20" in html
     assert "🇨🇳 중국" in client.get("/desk/").get_data(as_text=True)
+    # 가져온 개수가 사이트별로 표시되고, 2개를 넘겨도 진행률은 사이트당 2개까지만 계산
+    for i in range(3):
+        client.post("/desk/import", data={"site": "web", "payload": web_payload(url=f"https://www.zhihu.com/question/{i}")})
+    client.post("/desk/import", data={"site": "web", "payload": web_payload(url="https://weibo.com/1/B")})
+    html = client.get("/desk/china").get_data(as_text=True)
+    assert "✓ 3 / 2" in html and "3 / 20" in html
 
 
 def test_china_panel_staff_only(app, client):

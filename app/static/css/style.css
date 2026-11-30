@@ -310,3 +310,6 @@ fieldset[hidden] { display: none; }
 .china-table th[scope=row] { white-space: nowrap; }
 .china-table td, .china-table th { text-align: center; vertical-align: middle; }
 .china-table td:last-child, .china-table th:first-child { text-align: left; }
+.china-progress { margin: 6px 0 0; }
+.china-progress strong { font-size: 18px; }
+.china-done th, .china-done td { opacity: .6; }

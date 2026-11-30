@@ -6,8 +6,9 @@
   <div class="board-head">
     <div>
       <h1>🇨🇳 중국 사이트에서 찾기</h1>
-      <p class="muted">사이트·분류별 한국 관련 검색 결과를 새 탭으로 엽니다. 댓글이 가장 많은 글을 <strong>분류마다 2개씩</strong> 골라
+      <p class="muted">사이트마다 댓글이 가장 많은 한국 관련 글을 <strong>{{ per_site }}개씩</strong>(총 {{ goal }}개) 골라
         <strong>BestKorea로 가져오기</strong> 버튼으로 수집함에 넣으세요.</p>
+      <p class="china-progress">오늘 진행: <strong class="{{ 'ok-text' if done >= goal }}">{{ done }} / {{ goal }}</strong></p>
     </div>
     <div class="desk-toolbar">
       <a class="btn" href="{{ url_for('desk.index', country='cn') }}">중국 출처 수집 글 보기</a>
@@ -16,7 +17,7 @@
   </div>
 
   <ol class="china-steps">
-    <li>아래 표에서 링크를 누르면 검색 결과가 새 탭으로 열립니다. 로그인이 필요한 사이트는 먼저 로그인하세요.</li>
+    <li>아래 표에서 <strong>'{{ keyword }}' 검색</strong>을 누르면 검색 결과가 새 탭으로 열립니다. 로그인이 필요한 사이트는 먼저 로그인하세요.</li>
     <li>댓글(评论·回复·跟贴) 수가 많은 글을 열고, 즐겨찾기 막대의 <strong>BestKorea로 가져오기</strong>를 누릅니다.</li>
     <li>① <strong>본문</strong>을 클릭 → ② <strong>댓글 하나</strong>를 클릭하면 같은 모양의 댓글을 모두 찾아 읽습니다. 그 탭을 그대로 보고 계세요.</li>
     <li><strong>수집함으로 보내기</strong> → 새 탭에서 제목·댓글 수를 확인하고 <strong>수집함에 추가</strong>. 출처 지역은 자동으로 '중국'이 됩니다.</li>
@@ -24,14 +25,13 @@
 
   <div class="table-wrap">
   <table class="table china-table">
-    <thead>
-      <tr><th>사이트</th>{% for _, label, kw in categories %}<th>{{ label }}<br><span class="muted small">{{ kw }}</span></th>{% endfor %}<th>참고</th></tr>
-    </thead>
+    <thead><tr><th>사이트</th><th>검색</th><th>오늘 가져온 글</th><th>참고</th></tr></thead>
     <tbody>
-    {% for site, links in table %}
-      <tr>
+    {% for site, url, count in table %}
+      <tr class="{{ 'china-done' if count >= per_site }}">
         <th scope="row">{{ site.name }}</th>
-        {% for label, url in links %}<td><a class="chip" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a></td>{% endfor %}
+        <td><a class="chip" href="{{ url }}" target="_blank" rel="noopener noreferrer">'{{ keyword }}' 검색</a></td>
+        <td>{% if count >= per_site %}<span class="ok-text">✓ {{ count }} / {{ per_site }}</span>{% else %}{{ count }} / {{ per_site }}{% endif %}</td>
         <td class="small muted">{{ site.note }}</td>
       </tr>
     {% endfor %}

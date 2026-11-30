@@ -1,18 +1,13 @@
-"""수집함 '중국' 패널: 중국 사이트별·분류별 검색 링크.
+"""수집함 '중국' 패널: 중국 사이트별 한국 관련 검색 링크와 오늘 가져온 개수.
 
-운영자가 링크로 댓글 많은 한국 관련 글을 찾고, 'BestKorea로 가져오기' 버튼의 '클릭해서 고르기'로 수집함에 넣는다.
+운영자가 사이트마다 댓글 많은 한국 관련 글 PER_SITE 개(기본 2개, 총 20개)를 골라
+'BestKorea로 가져오기' 버튼의 '클릭해서 고르기'로 수집함에 넣는다.
 검색 주소 형식은 각 사이트 개편으로 바뀔 수 있다. 바뀌면 아래 search 의 주소만 고치면 된다. ({q} 자리에 검색어가 들어감)
 """
 from urllib.parse import quote
 
-# (분류 코드, 한국어 이름, 중국어 검색어)
-CATEGORIES = [
-    ("economy", "경제", "韩国 经济"),
-    ("entertainment", "연예", "韩国 娱乐"),
-    ("sports", "스포츠", "韩国 体育"),
-    ("politics", "정치", "韩国 政治"),
-    ("society", "사회", "韩国 社会"),
-]
+KEYWORD = "韩国"  # 검색어 (분류 구분 없이 한국 관련 전체)
+PER_SITE = 2  # 사이트별 하루 목표 개수
 
 SITES = [
     dict(key="toutiao", name="今日头条", hosts=("toutiao.com",), search="https://so.toutiao.com/search?keyword={q}",
@@ -51,6 +46,25 @@ def site_for_host(host):
     return None
 
 
+def today_counts():
+    """오늘(한국 시간) 사이트별로 수집함에 가져온 개수 {사이트 key: 개수}."""
+    from datetime import datetime, timedelta, timezone
+
+    from .models import CollectedItem
+
+    kst = timezone(timedelta(hours=9))
+    midnight = datetime.now(timezone.utc).astimezone(kst).replace(hour=0, minute=0, second=0, microsecond=0)
+    since = midnight.astimezone(timezone.utc).replace(tzinfo=None)
+    rows = CollectedItem.query.filter(CollectedItem.source_type == "web", CollectedItem.collected_at >= since).all()
+    counts = {site["key"]: 0 for site in SITES}
+    names = {site["name"]: site["key"] for site in SITES}
+    for row in rows:
+        if row.source_name in names:
+            counts[names[row.source_name]] += 1
+    return counts
+
+
 def search_table():
-    """[(사이트, [(분류이름, 주소), ...]), ...]"""
-    return [(site, [(label, search_url(site, kw)) for _, label, kw in CATEGORIES]) for site in SITES]
+    """[(사이트, 검색 주소, 오늘 가져온 개수), ...]"""
+    counts = today_counts()
+    return [(site, search_url(site, KEYWORD), counts[site["key"]]) for site in SITES]
